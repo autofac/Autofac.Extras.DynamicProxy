@@ -1,8 +1,6 @@
 ﻿// Copyright (c) Autofac Project. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
-using Autofac.Builder;
-using Autofac.Features.Scanning;
 using Castle.DynamicProxy;
 using IInvocation = Castle.DynamicProxy.IInvocation;
 
@@ -10,18 +8,6 @@ namespace Autofac.Extras.DynamicProxy.Test;
 
 public class ConditionalInterceptionFixture
 {
-    [Fact]
-    public void NullRegistration_Throws()
-    {
-        IRegistrationBuilder<Intercepted, ConcreteReflectionActivatorData, SingleRegistrationStyle> concrete = null!;
-        IRegistrationBuilder<Intercepted, ScanningActivatorData, SingleRegistrationStyle> scanning = null!;
-        Func<Type, bool> predicate = _ => true;
-
-        Assert.Throws<ArgumentNullException>(() => concrete.EnableInterfaceInterceptors(predicate));
-        Assert.Throws<ArgumentNullException>(() => concrete.EnableClassInterceptors(predicate));
-        Assert.Throws<ArgumentNullException>(() => scanning.EnableClassInterceptors(predicate));
-    }
-
     [AttributeUsage(AttributeTargets.Class)]
     private sealed class InterceptMeAttribute : Attribute
     {

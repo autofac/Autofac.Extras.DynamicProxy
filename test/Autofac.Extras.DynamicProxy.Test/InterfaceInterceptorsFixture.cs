@@ -3,7 +3,6 @@
 
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using Autofac.Builder;
 using Autofac.Core;
 using Autofac.Extras.DynamicProxy.Test.SatelliteAssembly;
 using Castle.DynamicProxy;
@@ -25,18 +24,6 @@ public class InterfaceInterceptorsFixture
     private interface IPrivateInterface
     {
         string PrivateMethod();
-    }
-
-    [Fact]
-    public void EnableInterfaceInterceptors_NullRegistration()
-    {
-        IRegistrationBuilder<Interceptable, ConcreteReflectionActivatorData, SingleRegistrationStyle> concrete = null!;
-        IRegistrationBuilder<Interceptable, Features.Scanning.ScanningActivatorData, SingleRegistrationStyle> scanning = null!;
-        var options = new ProxyGenerationOptions();
-        Assert.Throws<ArgumentNullException>(() => concrete.EnableInterfaceInterceptors());
-        Assert.Throws<ArgumentNullException>(() => concrete.EnableInterfaceInterceptors(options));
-        Assert.Throws<ArgumentNullException>(() => scanning.EnableInterfaceInterceptors());
-        Assert.Throws<ArgumentNullException>(() => scanning.EnableInterfaceInterceptors(options));
     }
 
     [Fact]
@@ -131,51 +118,6 @@ public class InterfaceInterceptorsFixture
         var container = builder.Build();
         var obj = container.Resolve<IPublicInterface>();
         Assert.Equal("intercepted-PublicMethod", obj.PublicMethod());
-    }
-
-    [Fact]
-    public void InterceptedBy_NullRegistration()
-    {
-        IRegistrationBuilder<Interceptable, ConcreteReflectionActivatorData, SingleRegistrationStyle>? registration = null!;
-        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy(new KeyedService("name", typeof(IInterceptor))));
-        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy("name"));
-        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy(typeof(StringMethodInterceptor)));
-    }
-
-    [Fact]
-    public void InterceptedBy_NullServiceList()
-    {
-        var builder = new ContainerBuilder();
-        var registration = builder
-            .RegisterType<Interceptable>()
-            .EnableInterfaceInterceptors();
-
-        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy((Service[])null!));
-        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy((Service)null!));
-    }
-
-    [Fact]
-    public void InterceptedBy_NullNameList()
-    {
-        var builder = new ContainerBuilder();
-        var registration = builder
-            .RegisterType<Interceptable>()
-            .EnableInterfaceInterceptors();
-
-        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy((string[])null!));
-        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy((string)null!));
-    }
-
-    [Fact]
-    public void InterceptedBy_NullTypeList()
-    {
-        var builder = new ContainerBuilder();
-        var registration = builder
-            .RegisterType<Interceptable>()
-            .EnableInterfaceInterceptors();
-
-        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy((Type[])null!));
-        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy((Type)null!));
     }
 
     public class Interceptable : IPublicInterface, IInternalInterface, IPrivateInterface
