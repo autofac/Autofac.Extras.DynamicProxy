@@ -6,7 +6,7 @@ using Castle.DynamicProxy;
 
 namespace Autofac.Extras.DynamicProxy.Specification.Test;
 
-public class AttributedInterfaceInterceptionWithOptionsFixture
+public class AttributedInterfaceInterceptionWithOptionsTests
 {
     [Intercept(typeof(AddOneInterceptor))]
     [Intercept(typeof(AddTenInterceptor))]

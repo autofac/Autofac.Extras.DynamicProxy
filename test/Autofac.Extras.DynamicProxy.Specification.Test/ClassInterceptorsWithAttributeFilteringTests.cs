@@ -30,7 +30,7 @@ namespace Autofac.Extras.DynamicProxy.Specification.Test;
 /// behavior so we get a signal if/when the upstream behavior changes.
 /// </para>
 /// </remarks>
-public class ClassInterceptorsWithAttributeFilteringFixture
+public class ClassInterceptorsWithAttributeFilteringTests
 {
     public enum LoggerKey
     {

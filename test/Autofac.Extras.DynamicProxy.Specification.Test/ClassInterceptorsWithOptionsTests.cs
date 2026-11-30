@@ -6,7 +6,7 @@ using Castle.DynamicProxy;
 
 namespace Autofac.Extras.DynamicProxy.Specification.Test;
 
-public class ClassInterceptorsWithOptionsFixture
+public class ClassInterceptorsWithOptionsTests
 {
     public interface ILazyLoadMixin
     {

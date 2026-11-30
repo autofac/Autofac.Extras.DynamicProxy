@@ -9,7 +9,7 @@ using Castle.DynamicProxy;
 
 namespace Autofac.Extras.DynamicProxy.Specification.Test;
 
-public class InterfaceInterceptorsFixture
+public class InterfaceInterceptorsTests
 {
     internal interface IInternalInterface
     {
@@ -29,7 +29,7 @@ public class InterfaceInterceptorsFixture
     [Fact]
     public void InterceptsInternalInterfacesWithInternalsVisibleToDynamicProxyGenAssembly2()
     {
-        var internalsAttribute = typeof(InterfaceInterceptorsFixture).GetTypeInfo().Assembly.GetCustomAttribute<InternalsVisibleToAttribute>()!;
+        var internalsAttribute = typeof(InterfaceInterceptorsTests).GetTypeInfo().Assembly.GetCustomAttribute<InternalsVisibleToAttribute>()!;
         Assert.Contains("DynamicProxyGenAssembly2", internalsAttribute.AssemblyName, StringComparison.Ordinal);
 
         var builder = new ContainerBuilder();
@@ -60,7 +60,7 @@ public class InterfaceInterceptorsFixture
     }
 
     [Fact]
-    public void DoesNotInterceptPrivateInterfaces()
+    public void ResolvingPrivateInterfaceServiceThrows()
     {
         var builder = new ContainerBuilder();
         builder.RegisterType<StringMethodInterceptor>();
@@ -104,7 +104,7 @@ public class InterfaceInterceptorsFixture
     }
 
     [Fact]
-    public void NamedInterceptorService()
+    public void InterceptsUsingNamedInterceptorService()
     {
         var builder = new ContainerBuilder();
         builder

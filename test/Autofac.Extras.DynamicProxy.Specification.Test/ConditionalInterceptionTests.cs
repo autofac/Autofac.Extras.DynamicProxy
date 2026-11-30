@@ -6,7 +6,7 @@ using IInvocation = Castle.DynamicProxy.IInvocation;
 
 namespace Autofac.Extras.DynamicProxy.Specification.Test;
 
-public class ConditionalInterceptionFixture
+public class ConditionalInterceptionTests
 {
     [AttributeUsage(AttributeTargets.Class)]
     private sealed class InterceptMeAttribute : Attribute
@@ -19,7 +19,7 @@ public class ConditionalInterceptionFixture
     }
 
     [Fact]
-    public void InterfaceInterception_AppliesProxyWhenPredicateMatches()
+    public void InterfaceInterceptionAppliesProxyWhenPredicateMatches()
     {
         var builder = new ContainerBuilder();
         builder.RegisterType<StringMethodInterceptor>();
@@ -36,7 +36,7 @@ public class ConditionalInterceptionFixture
     }
 
     [Fact]
-    public void InterfaceInterception_SkipsProxyWhenPredicateDoesNotMatch()
+    public void InterfaceInterceptionSkipsProxyWhenPredicateDoesNotMatch()
     {
         var builder = new ContainerBuilder();
         builder.RegisterType<StringMethodInterceptor>();
@@ -55,12 +55,12 @@ public class ConditionalInterceptionFixture
     }
 
     [Fact]
-    public void InterfaceInterception_PredicateAppliesPerScannedType()
+    public void InterfaceInterceptionPredicateAppliesPerScannedType()
     {
         var builder = new ContainerBuilder();
         builder.RegisterType<StringMethodInterceptor>();
         builder
-            .RegisterAssemblyTypes(typeof(ConditionalInterceptionFixture).Assembly)
+            .RegisterAssemblyTypes(typeof(ConditionalInterceptionTests).Assembly)
             .Where(t => t == typeof(Intercepted) || t == typeof(NotIntercepted))
             .As<IPublicInterface>()
             .EnableInterfaceInterceptors(t => t.IsDefined(typeof(InterceptMeAttribute), false))
@@ -75,7 +75,7 @@ public class ConditionalInterceptionFixture
     }
 
     [Fact]
-    public void ClassInterception_AppliesProxyWhenPredicateMatches()
+    public void ClassInterceptionAppliesProxyWhenPredicateMatches()
     {
         var builder = new ContainerBuilder();
         builder.RegisterType<StringMethodInterceptor>();
@@ -91,7 +91,7 @@ public class ConditionalInterceptionFixture
     }
 
     [Fact]
-    public void ClassInterception_SkipsProxyWhenPredicateDoesNotMatch()
+    public void ClassInterceptionSkipsProxyWhenPredicateDoesNotMatch()
     {
         var builder = new ContainerBuilder();
         builder.RegisterType<StringMethodInterceptor>();
@@ -109,12 +109,12 @@ public class ConditionalInterceptionFixture
     }
 
     [Fact]
-    public void ClassInterception_PredicateAppliesPerScannedType()
+    public void ClassInterceptionPredicateAppliesPerScannedType()
     {
         var builder = new ContainerBuilder();
         builder.RegisterType<StringMethodInterceptor>();
         builder
-            .RegisterAssemblyTypes(typeof(ConditionalInterceptionFixture).Assembly)
+            .RegisterAssemblyTypes(typeof(ConditionalInterceptionTests).Assembly)
             .Where(t => t == typeof(InterceptedClass) || t == typeof(NotInterceptedClass))
             .EnableClassInterceptors(t => t.IsDefined(typeof(InterceptMeAttribute), false))
             .InterceptedBy(typeof(StringMethodInterceptor));

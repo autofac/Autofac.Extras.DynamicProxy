@@ -7,7 +7,7 @@ using Castle.DynamicProxy;
 
 namespace Autofac.Extras.DynamicProxy.Specification.Test;
 
-public class ClassInterceptorsFixture
+public class ClassInterceptorsTests
 {
     [Fact]
     public void InterceptorCanBeWiredUsingInterceptedBy()
@@ -49,7 +49,7 @@ public class ClassInterceptorsFixture
     }
 
     [Fact]
-    public void ResolveFactoryWithInterceptors()
+    public void FuncAndDelegateFactoriesCreateEquivalentInstances()
     {
         var builder = new ContainerBuilder();
         builder.RegisterType<DoNothingInterceptor>()

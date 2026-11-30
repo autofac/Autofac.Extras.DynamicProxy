@@ -5,7 +5,7 @@ using Castle.DynamicProxy;
 
 namespace Autofac.Extras.DynamicProxy.Specification.Test;
 
-public class InterfaceInterceptionWithPropertyInjectionFixture
+public class InterfaceInterceptionWithPropertyInjectionTests
 {
     [Fact]
     public void InterfaceInterceptorsSupportPropertyInjection()

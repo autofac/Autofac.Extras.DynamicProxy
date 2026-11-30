@@ -7,7 +7,7 @@ using IInvocation = Castle.DynamicProxy.IInvocation;
 
 namespace Autofac.Extras.DynamicProxy.Specification.Test;
 
-public class OpenGenericInterfaceInterceptionFixture
+public class OpenGenericInterfaceInterceptionTests
 {
     public interface ICommandHandler<TCommand, TResult>
     {
@@ -23,7 +23,7 @@ public class OpenGenericInterfaceInterceptionFixture
         var builder = new ContainerBuilder();
         builder.RegisterType<StringMethodInterceptor>();
         builder
-            .RegisterAssemblyTypes(typeof(OpenGenericInterfaceInterceptionFixture).Assembly)
+            .RegisterAssemblyTypes(typeof(OpenGenericInterfaceInterceptionTests).Assembly)
             .AsClosedTypesOf(typeof(ICommandHandler<,>))
             .EnableInterfaceInterceptors()
             .InterceptedBy(typeof(StringMethodInterceptor));
@@ -56,7 +56,7 @@ public class OpenGenericInterfaceInterceptionFixture
     }
 
     [Fact]
-    public void ThrowsWhenResolvingConcreteServiceWithInterfaceInterception()
+    public void ResolvingConcreteServiceWithInterfaceInterceptionThrows()
     {
         // Resolving the non-interface service directly cannot be proxied via
         // interface interception and must still throw, even when the registration

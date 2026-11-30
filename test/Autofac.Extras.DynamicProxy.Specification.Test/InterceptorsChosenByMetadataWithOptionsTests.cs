@@ -6,7 +6,7 @@ using Castle.DynamicProxy;
 
 namespace Autofac.Extras.DynamicProxy.Specification.Test;
 
-public class InterceptorsChosenByMetadataWithOptionsFixture
+public class InterceptorsChosenByMetadataWithOptionsTests
 {
     public interface ICustomerService
     {

@@ -6,7 +6,7 @@ using Castle.DynamicProxy;
 
 namespace Autofac.Extras.DynamicProxy.Specification.Test;
 
-public class AttributedInterfaceInterceptionFixture
+public class AttributedInterfaceInterceptionTests
 {
     [Intercept(typeof(AddOneInterceptor))]
     public interface IHasValue
@@ -15,7 +15,7 @@ public class AttributedInterfaceInterceptionFixture
     }
 
     [Fact]
-    public void DetectsNonInterfaceServices()
+    public void ResolvingNonInterfaceServiceThrows()
     {
         var builder = new ContainerBuilder();
         builder.RegisterType<Service>().EnableInterfaceInterceptors();

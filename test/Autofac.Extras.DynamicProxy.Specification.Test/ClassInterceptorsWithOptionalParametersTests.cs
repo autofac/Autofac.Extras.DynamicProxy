@@ -6,7 +6,7 @@ using Castle.DynamicProxy;
 
 namespace Autofac.Extras.DynamicProxy.Specification.Test;
 
-public class ClassInterceptorsWithOptionalParametersFixture
+public class ClassInterceptorsWithOptionalParametersTests
 {
     [Fact]
     public void OptionalReferenceParameterUsesDefaultWhenNotRegistered()
