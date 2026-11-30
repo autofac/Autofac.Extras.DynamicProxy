@@ -4,7 +4,7 @@
 using System.Reflection;
 using Castle.DynamicProxy;
 
-namespace Autofac.Extras.DynamicProxy.Test;
+namespace Autofac.Extras.DynamicProxy.Specification.Test;
 
 public class ClassInterceptorsWithOptionsFixture
 {

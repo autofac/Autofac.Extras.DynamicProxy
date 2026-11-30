@@ -4,7 +4,7 @@
 using Autofac.Features.AttributeFilters;
 using Castle.DynamicProxy;
 
-namespace Autofac.Extras.DynamicProxy.Test;
+namespace Autofac.Extras.DynamicProxy.Specification.Test;
 
 /// <summary>
 /// Documents the interaction between <c>WithAttributeFiltering</c> and class

@@ -5,7 +5,7 @@ using Autofac.Core;
 using Autofac.Extras.DynamicProxy.Test.SatelliteAssembly;
 using Castle.DynamicProxy;
 
-namespace Autofac.Extras.DynamicProxy.Test;
+namespace Autofac.Extras.DynamicProxy.Specification.Test;
 
 public class ClassInterceptorsFixture
 {
