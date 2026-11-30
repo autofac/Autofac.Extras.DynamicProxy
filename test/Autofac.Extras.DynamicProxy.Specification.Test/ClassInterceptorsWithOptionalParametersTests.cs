@@ -9,49 +9,6 @@ namespace Autofac.Extras.DynamicProxy.Specification.Test;
 public class ClassInterceptorsWithOptionalParametersTests
 {
     [Fact]
-    public void OptionalReferenceParameterUsesDefaultWhenNotRegistered()
-    {
-        var container = BuildContainer<HasOptionalDependency>();
-        var instance = container.Resolve<HasOptionalDependency>();
-        Assert.Null(instance.Dependency);
-    }
-
-    [Fact]
-    public void OptionalValueParameterUsesDefaultWhenNotRegistered()
-    {
-        var container = BuildContainer<HasOptionalValue>();
-        var instance = container.Resolve<HasOptionalValue>();
-        Assert.Equal(42, instance.Count);
-    }
-
-    [Fact]
-    public void InterceptionStillAppliesWhenOptionalParameterIsDefaulted()
-    {
-        var builder = new ContainerBuilder();
-        builder.RegisterType<HasOptionalValue>()
-            .EnableClassInterceptors()
-            .InterceptedBy(typeof(AddOneInterceptor));
-        builder.RegisterType<AddOneInterceptor>();
-        var container = builder.Build();
-        var instance = container.Resolve<HasOptionalValue>();
-        Assert.Equal(43, instance.GetCountByMethod());
-    }
-
-    [Fact]
-    public void RegisteredServiceTakesPrecedenceOverDefault()
-    {
-        var builder = new ContainerBuilder();
-        builder.RegisterType<HasOptionalDependency>()
-            .EnableClassInterceptors()
-            .InterceptedBy(typeof(DoNothingInterceptor));
-        builder.RegisterType<DoNothingInterceptor>();
-        builder.RegisterType<Dependency>().As<IDependency>();
-        var container = builder.Build();
-        var instance = container.Resolve<HasOptionalDependency>();
-        Assert.IsType<Dependency>(instance.Dependency);
-    }
-
-    [Fact]
     public void ConfiguredParameterTakesPrecedenceOverDefault()
     {
         var expected = new Dependency();
@@ -67,19 +24,19 @@ public class ClassInterceptorsWithOptionalParametersTests
     }
 
     [Fact]
-    public void ResolveParameterTakesPrecedenceOverDefault()
+    public void DefaultComesFromTheRightConstructorWhenOverloadsTakeTheSameCount()
     {
-        var container = BuildContainer<HasOptionalDependency>();
-        var expected = new Dependency();
-        var instance = container.Resolve<HasOptionalDependency>(TypedParameter.From<IDependency>(expected));
-        Assert.Same(expected, instance.Dependency);
-    }
+        var builder = new ContainerBuilder();
+        builder.RegisterType<HasSameArityConstructors>()
+            .EnableClassInterceptors()
+            .InterceptedBy(typeof(DoNothingInterceptor));
+        builder.RegisterType<DoNothingInterceptor>();
+        builder.RegisterType<Dependency>().As<IDependency>();
+        var container = builder.Build();
 
-    [Fact]
-    public void RequiredParameterStillThrowsWhenMissing()
-    {
-        var container = BuildContainer<HasRequiredDependency>();
-        Assert.Throws<DependencyResolutionException>(() => container.Resolve<HasRequiredDependency>());
+        var instance = container.Resolve<HasSameArityConstructors>();
+
+        Assert.Equal(3, instance.Count);
     }
 
     [Fact]
@@ -105,19 +62,40 @@ public class ClassInterceptorsWithOptionalParametersTests
     }
 
     [Fact]
-    public void DefaultComesFromTheRightConstructorWhenOverloadsTakeTheSameCount()
+    public void InterceptionStillAppliesWhenOptionalParameterIsDefaulted()
     {
         var builder = new ContainerBuilder();
-        builder.RegisterType<HasSameArityConstructors>()
+        builder.RegisterType<HasOptionalValue>()
             .EnableClassInterceptors()
-            .InterceptedBy(typeof(DoNothingInterceptor));
-        builder.RegisterType<DoNothingInterceptor>();
-        builder.RegisterType<Dependency>().As<IDependency>();
+            .InterceptedBy(typeof(AddOneInterceptor));
+        builder.RegisterType<AddOneInterceptor>();
         var container = builder.Build();
+        var instance = container.Resolve<HasOptionalValue>();
+        Assert.Equal(43, instance.GetCountByMethod());
+    }
 
-        var instance = container.Resolve<HasSameArityConstructors>();
+    [Fact]
+    public void OptionalDateTimeParameterUsesDefault()
+    {
+        var container = BuildContainer<HasOptionalDateTime>();
+        var instance = container.Resolve<HasOptionalDateTime>();
+        Assert.Equal(default, instance.When);
+    }
 
-        Assert.Equal(3, instance.Count);
+    [Fact]
+    public void OptionalReferenceParameterUsesDefaultWhenNotRegistered()
+    {
+        var container = BuildContainer<HasOptionalDependency>();
+        var instance = container.Resolve<HasOptionalDependency>();
+        Assert.Null(instance.Dependency);
+    }
+
+    [Fact]
+    public void OptionalValueParameterUsesDefaultWhenNotRegistered()
+    {
+        var container = BuildContainer<HasOptionalValue>();
+        var instance = container.Resolve<HasOptionalValue>();
+        Assert.Equal(42, instance.Count);
     }
 
     [Fact]
@@ -137,11 +115,33 @@ public class ClassInterceptorsWithOptionalParametersTests
     }
 
     [Fact]
-    public void OptionalDateTimeParameterUsesDefault()
+    public void RegisteredServiceTakesPrecedenceOverDefault()
     {
-        var container = BuildContainer<HasOptionalDateTime>();
-        var instance = container.Resolve<HasOptionalDateTime>();
-        Assert.Equal(default, instance.When);
+        var builder = new ContainerBuilder();
+        builder.RegisterType<HasOptionalDependency>()
+            .EnableClassInterceptors()
+            .InterceptedBy(typeof(DoNothingInterceptor));
+        builder.RegisterType<DoNothingInterceptor>();
+        builder.RegisterType<Dependency>().As<IDependency>();
+        var container = builder.Build();
+        var instance = container.Resolve<HasOptionalDependency>();
+        Assert.IsType<Dependency>(instance.Dependency);
+    }
+
+    [Fact]
+    public void RequiredParameterStillThrowsWhenMissing()
+    {
+        var container = BuildContainer<HasRequiredDependency>();
+        Assert.Throws<DependencyResolutionException>(() => container.Resolve<HasRequiredDependency>());
+    }
+
+    [Fact]
+    public void ResolveParameterTakesPrecedenceOverDefault()
+    {
+        var container = BuildContainer<HasOptionalDependency>();
+        var expected = new Dependency();
+        var instance = container.Resolve<HasOptionalDependency>(TypedParameter.From<IDependency>(expected));
+        Assert.Same(expected, instance.Dependency);
     }
 
     private static IContainer BuildContainer<TService>()

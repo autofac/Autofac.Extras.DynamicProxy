@@ -60,20 +60,6 @@ public class InterfaceInterceptorsTests
     }
 
     [Fact]
-    public void ResolvingPrivateInterfaceServiceThrows()
-    {
-        var builder = new ContainerBuilder();
-        builder.RegisterType<StringMethodInterceptor>();
-        builder
-            .RegisterType<Interceptable>()
-            .EnableInterfaceInterceptors()
-            .InterceptedBy(typeof(StringMethodInterceptor))
-            .As<IPrivateInterface>();
-        var container = builder.Build();
-        Assert.Throws<DependencyResolutionException>(() => container.Resolve<IPrivateInterface>());
-    }
-
-    [Fact]
     public void InterceptsPublicInterfacesSatelliteAssembly()
     {
         var builder = new ContainerBuilder();
@@ -86,21 +72,6 @@ public class InterfaceInterceptorsTests
         var container = builder.Build();
         var obj = container.Resolve<IPublicInterfaceSatellite>();
         Assert.Equal("intercepted-PublicMethod", obj.PublicMethod());
-    }
-
-    [Fact]
-    public void ThrowsIfParametersAreNotMet()
-    {
-        // Issue #14: Resolving an intercepted type where dependencies aren't met should throw
-        var builder = new ContainerBuilder();
-        builder.RegisterType<StringMethodInterceptor>();
-        builder
-            .RegisterType<InterceptableWithParameter>()
-            .EnableInterfaceInterceptors()
-            .InterceptedBy(typeof(StringMethodInterceptor))
-            .As<IPublicInterface>();
-        var container = builder.Build();
-        Assert.Throws<DependencyResolutionException>(() => container.Resolve<IPublicInterface>());
     }
 
     [Fact]
@@ -118,6 +89,35 @@ public class InterfaceInterceptorsTests
         var container = builder.Build();
         var obj = container.Resolve<IPublicInterface>();
         Assert.Equal("intercepted-PublicMethod", obj.PublicMethod());
+    }
+
+    [Fact]
+    public void ResolvingPrivateInterfaceServiceThrows()
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterType<StringMethodInterceptor>();
+        builder
+            .RegisterType<Interceptable>()
+            .EnableInterfaceInterceptors()
+            .InterceptedBy(typeof(StringMethodInterceptor))
+            .As<IPrivateInterface>();
+        var container = builder.Build();
+        Assert.Throws<DependencyResolutionException>(() => container.Resolve<IPrivateInterface>());
+    }
+
+    [Fact]
+    public void ThrowsIfParametersAreNotMet()
+    {
+        // Issue #14: Resolving an intercepted type where dependencies aren't met should throw
+        var builder = new ContainerBuilder();
+        builder.RegisterType<StringMethodInterceptor>();
+        builder
+            .RegisterType<InterceptableWithParameter>()
+            .EnableInterfaceInterceptors()
+            .InterceptedBy(typeof(StringMethodInterceptor))
+            .As<IPublicInterface>();
+        var container = builder.Build();
+        Assert.Throws<DependencyResolutionException>(() => container.Resolve<IPublicInterface>());
     }
 
     public class Interceptable : IPublicInterface, IInternalInterface, IPrivateInterface

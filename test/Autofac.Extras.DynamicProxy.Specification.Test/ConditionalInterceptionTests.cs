@@ -19,6 +19,56 @@ public class ConditionalInterceptionTests
     }
 
     [Fact]
+    public void ClassInterceptionAppliesProxyWhenPredicateMatches()
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterType<StringMethodInterceptor>();
+        builder
+            .RegisterType<InterceptedClass>()
+            .EnableClassInterceptors(t => t.IsDefined(typeof(InterceptMeAttribute), false))
+            .InterceptedBy(typeof(StringMethodInterceptor));
+        var container = builder.Build();
+
+        var obj = container.Resolve<InterceptedClass>();
+
+        Assert.Equal("intercepted-VirtualMethod", obj.VirtualMethod());
+    }
+
+    [Fact]
+    public void ClassInterceptionPredicateAppliesPerScannedType()
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterType<StringMethodInterceptor>();
+        builder
+            .RegisterAssemblyTypes(typeof(ConditionalInterceptionTests).Assembly)
+            .Where(t => t == typeof(InterceptedClass) || t == typeof(NotInterceptedClass))
+            .EnableClassInterceptors(t => t.IsDefined(typeof(InterceptMeAttribute), false))
+            .InterceptedBy(typeof(StringMethodInterceptor));
+        var container = builder.Build();
+
+        Assert.Equal("intercepted-VirtualMethod", container.Resolve<InterceptedClass>().VirtualMethod());
+        Assert.Equal("VirtualMethod", container.Resolve<NotInterceptedClass>().VirtualMethod());
+    }
+
+    [Fact]
+    public void ClassInterceptionSkipsProxyWhenPredicateDoesNotMatch()
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterType<StringMethodInterceptor>();
+        builder
+            .RegisterType<NotInterceptedClass>()
+            .EnableClassInterceptors(t => t.IsDefined(typeof(InterceptMeAttribute), false))
+            .InterceptedBy(typeof(StringMethodInterceptor));
+        var container = builder.Build();
+
+        var obj = container.Resolve<NotInterceptedClass>();
+
+        // Predicate returns false, so the type is registered without a proxy.
+        Assert.Equal("VirtualMethod", obj.VirtualMethod());
+        Assert.Same(typeof(NotInterceptedClass), obj.GetType());
+    }
+
+    [Fact]
     public void InterfaceInterceptionAppliesProxyWhenPredicateMatches()
     {
         var builder = new ContainerBuilder();
@@ -33,25 +83,6 @@ public class ConditionalInterceptionTests
         var obj = container.Resolve<IPublicInterface>();
 
         Assert.Equal("intercepted-PublicMethod", obj.PublicMethod());
-    }
-
-    [Fact]
-    public void InterfaceInterceptionSkipsProxyWhenPredicateDoesNotMatch()
-    {
-        var builder = new ContainerBuilder();
-        builder.RegisterType<StringMethodInterceptor>();
-        builder
-            .RegisterType<NotIntercepted>()
-            .EnableInterfaceInterceptors(t => t.IsDefined(typeof(InterceptMeAttribute), false))
-            .InterceptedBy(typeof(StringMethodInterceptor))
-            .As<IPublicInterface>();
-        var container = builder.Build();
-
-        var obj = container.Resolve<IPublicInterface>();
-
-        // Predicate returns false, so the raw instance is returned without a proxy.
-        Assert.Equal("PublicMethod", obj.PublicMethod());
-        Assert.IsType<NotIntercepted>(obj);
     }
 
     [Fact]
@@ -75,53 +106,22 @@ public class ConditionalInterceptionTests
     }
 
     [Fact]
-    public void ClassInterceptionAppliesProxyWhenPredicateMatches()
+    public void InterfaceInterceptionSkipsProxyWhenPredicateDoesNotMatch()
     {
         var builder = new ContainerBuilder();
         builder.RegisterType<StringMethodInterceptor>();
         builder
-            .RegisterType<InterceptedClass>()
-            .EnableClassInterceptors(t => t.IsDefined(typeof(InterceptMeAttribute), false))
-            .InterceptedBy(typeof(StringMethodInterceptor));
+            .RegisterType<NotIntercepted>()
+            .EnableInterfaceInterceptors(t => t.IsDefined(typeof(InterceptMeAttribute), false))
+            .InterceptedBy(typeof(StringMethodInterceptor))
+            .As<IPublicInterface>();
         var container = builder.Build();
 
-        var obj = container.Resolve<InterceptedClass>();
+        var obj = container.Resolve<IPublicInterface>();
 
-        Assert.Equal("intercepted-VirtualMethod", obj.VirtualMethod());
-    }
-
-    [Fact]
-    public void ClassInterceptionSkipsProxyWhenPredicateDoesNotMatch()
-    {
-        var builder = new ContainerBuilder();
-        builder.RegisterType<StringMethodInterceptor>();
-        builder
-            .RegisterType<NotInterceptedClass>()
-            .EnableClassInterceptors(t => t.IsDefined(typeof(InterceptMeAttribute), false))
-            .InterceptedBy(typeof(StringMethodInterceptor));
-        var container = builder.Build();
-
-        var obj = container.Resolve<NotInterceptedClass>();
-
-        // Predicate returns false, so the type is registered without a proxy.
-        Assert.Equal("VirtualMethod", obj.VirtualMethod());
-        Assert.Same(typeof(NotInterceptedClass), obj.GetType());
-    }
-
-    [Fact]
-    public void ClassInterceptionPredicateAppliesPerScannedType()
-    {
-        var builder = new ContainerBuilder();
-        builder.RegisterType<StringMethodInterceptor>();
-        builder
-            .RegisterAssemblyTypes(typeof(ConditionalInterceptionTests).Assembly)
-            .Where(t => t == typeof(InterceptedClass) || t == typeof(NotInterceptedClass))
-            .EnableClassInterceptors(t => t.IsDefined(typeof(InterceptMeAttribute), false))
-            .InterceptedBy(typeof(StringMethodInterceptor));
-        var container = builder.Build();
-
-        Assert.Equal("intercepted-VirtualMethod", container.Resolve<InterceptedClass>().VirtualMethod());
-        Assert.Equal("VirtualMethod", container.Resolve<NotInterceptedClass>().VirtualMethod());
+        // Predicate returns false, so the raw instance is returned without a proxy.
+        Assert.Equal("PublicMethod", obj.PublicMethod());
+        Assert.IsType<NotIntercepted>(obj);
     }
 
     [InterceptMe]

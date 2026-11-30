@@ -8,27 +8,6 @@ namespace Autofac.Extras.DynamicProxy.Specification.Test;
 public class InterfaceInterceptionWithPropertyInjectionTests
 {
     [Fact]
-    public void InterfaceInterceptorsSupportPropertyInjection()
-    {
-        var builder = new ContainerBuilder();
-        builder.RegisterType<StringMethodInterceptor>();
-
-        builder.RegisterType<OtherService>();
-
-        builder
-            .RegisterType<InterceptableWithProperty>()
-            .PropertiesAutowired()
-            .EnableInterfaceInterceptors()
-            .InterceptedBy(typeof(StringMethodInterceptor))
-            .As<IPublicInterface>();
-        var container = builder.Build();
-        var obj = container.Resolve<IPublicInterface>();
-
-        Assert.NotNull(obj.GetServiceProperty());
-        Assert.Equal("intercepted-PublicMethod", obj.PublicMethod());
-    }
-
-    [Fact]
     public void InterfaceInterceptorsSupportCircularPropertyInjection()
     {
         var builder = new ContainerBuilder();
@@ -42,6 +21,27 @@ public class InterfaceInterceptionWithPropertyInjectionTests
             .PropertiesAutowired(PropertyWiringOptions.AllowCircularDependencies)
             .EnableInterfaceInterceptors()
             .InterceptedBy(typeof(StringMethodInterceptor));
+        var container = builder.Build();
+        var obj = container.Resolve<IPublicInterface>();
+
+        Assert.NotNull(obj.GetServiceProperty());
+        Assert.Equal("intercepted-PublicMethod", obj.PublicMethod());
+    }
+
+    [Fact]
+    public void InterfaceInterceptorsSupportPropertyInjection()
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterType<StringMethodInterceptor>();
+
+        builder.RegisterType<OtherService>();
+
+        builder
+            .RegisterType<InterceptableWithProperty>()
+            .PropertiesAutowired()
+            .EnableInterfaceInterceptors()
+            .InterceptedBy(typeof(StringMethodInterceptor))
+            .As<IPublicInterface>();
         var container = builder.Build();
         var obj = container.Resolve<IPublicInterface>();
 

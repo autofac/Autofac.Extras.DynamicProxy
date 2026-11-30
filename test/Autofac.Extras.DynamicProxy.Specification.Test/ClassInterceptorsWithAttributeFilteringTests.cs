@@ -39,22 +39,6 @@ public class ClassInterceptorsWithAttributeFilteringTests
     }
 
     [Fact]
-    public void EnumKeyFilteringWorksWithoutInterception()
-    {
-        // Baseline: WithAttributeFiltering honors an enum [KeyFilter] when
-        // interception is NOT enabled.
-        var builder = new ContainerBuilder();
-        builder.Register(c => "first").Keyed<string>(LoggerKey.First);
-        builder.Register(c => "second").Keyed<string>(LoggerKey.Second);
-        builder.RegisterType<HasEnumKeyedParameter>().WithAttributeFiltering();
-        var container = builder.Build();
-
-        var resolved = container.Resolve<HasEnumKeyedParameter>();
-
-        Assert.Equal("first", resolved.Value);
-    }
-
-    [Fact]
     public void EnumKeyFilteringIsNotHonoredWithClassInterception()
     {
         // KNOWN LIMITATION (issue #56 / castleproject/Core#748): with class
@@ -83,27 +67,6 @@ public class ClassInterceptorsWithAttributeFilteringTests
     }
 
     [Fact]
-    public void StringKeyFilteringWorksWithClassInterception()
-    {
-        // WORKAROUND: a string key round-trips through the object-typed attribute
-        // parameter losslessly, so filtering works with class interception.
-        var builder = new ContainerBuilder();
-        builder.RegisterType<NullInterceptor>();
-        builder.Register(c => "first").Keyed<string>("first-key");
-        builder.Register(c => "fallback");
-        builder
-            .RegisterType<HasStringKeyedParameter>()
-            .WithAttributeFiltering()
-            .EnableClassInterceptors()
-            .InterceptedBy(typeof(NullInterceptor));
-        var container = builder.Build();
-
-        var resolved = container.Resolve<HasStringKeyedParameter>();
-
-        Assert.Equal("first", resolved.Value);
-    }
-
-    [Fact]
     public void EnumKeyFilteringWorksWithInterfaceInterception()
     {
         // WORKAROUND: interface interception does not rewrite the constructor, so
@@ -121,6 +84,43 @@ public class ClassInterceptorsWithAttributeFilteringTests
         var container = builder.Build();
 
         var resolved = container.Resolve<IHaveValue>();
+
+        Assert.Equal("first", resolved.Value);
+    }
+
+    [Fact]
+    public void EnumKeyFilteringWorksWithoutInterception()
+    {
+        // Baseline: WithAttributeFiltering honors an enum [KeyFilter] when
+        // interception is NOT enabled.
+        var builder = new ContainerBuilder();
+        builder.Register(c => "first").Keyed<string>(LoggerKey.First);
+        builder.Register(c => "second").Keyed<string>(LoggerKey.Second);
+        builder.RegisterType<HasEnumKeyedParameter>().WithAttributeFiltering();
+        var container = builder.Build();
+
+        var resolved = container.Resolve<HasEnumKeyedParameter>();
+
+        Assert.Equal("first", resolved.Value);
+    }
+
+    [Fact]
+    public void StringKeyFilteringWorksWithClassInterception()
+    {
+        // WORKAROUND: a string key round-trips through the object-typed attribute
+        // parameter losslessly, so filtering works with class interception.
+        var builder = new ContainerBuilder();
+        builder.RegisterType<NullInterceptor>();
+        builder.Register(c => "first").Keyed<string>("first-key");
+        builder.Register(c => "fallback");
+        builder
+            .RegisterType<HasStringKeyedParameter>()
+            .WithAttributeFiltering()
+            .EnableClassInterceptors()
+            .InterceptedBy(typeof(NullInterceptor));
+        var container = builder.Build();
+
+        var resolved = container.Resolve<HasStringKeyedParameter>();
 
         Assert.Equal("first", resolved.Value);
     }

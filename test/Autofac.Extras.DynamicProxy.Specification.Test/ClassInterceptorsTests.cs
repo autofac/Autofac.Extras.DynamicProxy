@@ -10,42 +10,17 @@ namespace Autofac.Extras.DynamicProxy.Specification.Test;
 public class ClassInterceptorsTests
 {
     [Fact]
-    public void InterceptorCanBeWiredUsingInterceptedBy()
+    public void ClassInterceptorsFromAssemblyScanning()
     {
         var builder = new ContainerBuilder();
-        builder.RegisterType<D>()
+        builder.RegisterType<StringMethodInterceptor>();
+        builder.RegisterAssemblyTypes(typeof(InterceptablePublicSatellite).Assembly)
+            .Where(t => t.Name.Equals(nameof(InterceptablePublicSatellite), StringComparison.Ordinal))
             .EnableClassInterceptors()
-            .InterceptedBy(typeof(AddOneInterceptor));
-        builder.RegisterType<AddOneInterceptor>();
+            .InterceptedBy(typeof(StringMethodInterceptor));
         var container = builder.Build();
-        var i = 10;
-        var c = container.Resolve<D>(TypedParameter.From(i));
-        var got = c.GetValueByMethod();
-        Assert.Equal(i + 1, got);
-    }
-
-    [Fact]
-    public void InterceptsReflectionBasedComponent()
-    {
-        var builder = new ContainerBuilder();
-        builder.RegisterType<C>().EnableClassInterceptors();
-        builder.RegisterType<AddOneInterceptor>();
-        var container = builder.Build();
-        var i = 10;
-        var c = container.Resolve<C>(TypedParameter.From(i));
-        var got = c.GetValueByMethod();
-        Assert.Equal(i + 1, got);
-    }
-
-    [Fact]
-    public void ThrowsIfParametersAreNotMet()
-    {
-        // Issue #14: Resolving an intercepted type where dependencies aren't met should throw
-        var builder = new ContainerBuilder();
-        builder.RegisterType<C>().EnableClassInterceptors();
-        builder.RegisterType<AddOneInterceptor>();
-        var container = builder.Build();
-        Assert.Throws<DependencyResolutionException>(() => container.Resolve<C>());
+        var obj = container.Resolve<InterceptablePublicSatellite>();
+        Assert.Equal("intercepted-PublicMethod", obj.PublicMethod());
     }
 
     [Fact]
@@ -82,17 +57,42 @@ public class ClassInterceptorsTests
     }
 
     [Fact]
-    public void ClassInterceptorsFromAssemblyScanning()
+    public void InterceptorCanBeWiredUsingInterceptedBy()
     {
         var builder = new ContainerBuilder();
-        builder.RegisterType<StringMethodInterceptor>();
-        builder.RegisterAssemblyTypes(typeof(InterceptablePublicSatellite).Assembly)
-            .Where(t => t.Name.Equals(nameof(InterceptablePublicSatellite), StringComparison.Ordinal))
+        builder.RegisterType<D>()
             .EnableClassInterceptors()
-            .InterceptedBy(typeof(StringMethodInterceptor));
+            .InterceptedBy(typeof(AddOneInterceptor));
+        builder.RegisterType<AddOneInterceptor>();
         var container = builder.Build();
-        var obj = container.Resolve<InterceptablePublicSatellite>();
-        Assert.Equal("intercepted-PublicMethod", obj.PublicMethod());
+        var i = 10;
+        var c = container.Resolve<D>(TypedParameter.From(i));
+        var got = c.GetValueByMethod();
+        Assert.Equal(i + 1, got);
+    }
+
+    [Fact]
+    public void InterceptsReflectionBasedComponent()
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterType<C>().EnableClassInterceptors();
+        builder.RegisterType<AddOneInterceptor>();
+        var container = builder.Build();
+        var i = 10;
+        var c = container.Resolve<C>(TypedParameter.From(i));
+        var got = c.GetValueByMethod();
+        Assert.Equal(i + 1, got);
+    }
+
+    [Fact]
+    public void ThrowsIfParametersAreNotMet()
+    {
+        // Issue #14: Resolving an intercepted type where dependencies aren't met should throw
+        var builder = new ContainerBuilder();
+        builder.RegisterType<C>().EnableClassInterceptors();
+        builder.RegisterType<AddOneInterceptor>();
+        var container = builder.Build();
+        Assert.Throws<DependencyResolutionException>(() => container.Resolve<C>());
     }
 
     private class AddOneInterceptor : IInterceptor

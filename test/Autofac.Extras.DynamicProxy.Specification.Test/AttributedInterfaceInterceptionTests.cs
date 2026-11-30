@@ -15,17 +15,6 @@ public class AttributedInterfaceInterceptionTests
     }
 
     [Fact]
-    public void ResolvingNonInterfaceServiceThrows()
-    {
-        var builder = new ContainerBuilder();
-        builder.RegisterType<Service>().EnableInterfaceInterceptors();
-        builder.RegisterType<AddOneInterceptor>();
-        var c = builder.Build();
-        var dx = Assert.Throws<DependencyResolutionException>(() => c.Resolve<Service>());
-        Assert.IsType<InvalidOperationException>(dx.InnerException);
-    }
-
-    [Fact]
     public void FindsInterceptionAttributeOnExpressionComponent()
     {
         var builder = new ContainerBuilder();
@@ -50,6 +39,17 @@ public class AttributedInterfaceInterceptionTests
         var cpt = container.Resolve<IHasValue>();
 
         Assert.Equal(11, cpt.GetValueByMethod()); // proxied
+    }
+
+    [Fact]
+    public void ResolvingNonInterfaceServiceThrows()
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterType<Service>().EnableInterfaceInterceptors();
+        builder.RegisterType<AddOneInterceptor>();
+        var c = builder.Build();
+        var dx = Assert.Throws<DependencyResolutionException>(() => c.Resolve<Service>());
+        Assert.IsType<InvalidOperationException>(dx.InnerException);
     }
 
     public class Service : IHasValue

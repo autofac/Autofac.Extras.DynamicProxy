@@ -57,15 +57,15 @@ public class RegistrationExtensionsTests
     }
 
     [Fact]
-    public void EnableInterfaceInterceptors_NullRegistrationWithPredicate()
+    public void EnableInterfaceInterceptors_NullRegistration()
     {
-        IRegistrationBuilder<Intercepted, ConcreteReflectionActivatorData, SingleRegistrationStyle> concrete = null!;
-        IRegistrationBuilder<Intercepted, ScanningActivatorData, SingleRegistrationStyle> scanning = null!;
-        Func<Type, bool> predicate = _ => true;
-
-        Assert.Throws<ArgumentNullException>(() => concrete.EnableInterfaceInterceptors(predicate));
-        Assert.Throws<ArgumentNullException>(() => concrete.EnableClassInterceptors(predicate));
-        Assert.Throws<ArgumentNullException>(() => scanning.EnableClassInterceptors(predicate));
+        IRegistrationBuilder<Interceptable, ConcreteReflectionActivatorData, SingleRegistrationStyle> concrete = null!;
+        IRegistrationBuilder<Interceptable, Features.Scanning.ScanningActivatorData, SingleRegistrationStyle> scanning = null!;
+        var options = new ProxyGenerationOptions();
+        Assert.Throws<ArgumentNullException>(() => concrete.EnableInterfaceInterceptors());
+        Assert.Throws<ArgumentNullException>(() => concrete.EnableInterfaceInterceptors(options));
+        Assert.Throws<ArgumentNullException>(() => scanning.EnableInterfaceInterceptors());
+        Assert.Throws<ArgumentNullException>(() => scanning.EnableInterfaceInterceptors(options));
     }
 
     internal interface IInternalInterface
@@ -112,15 +112,27 @@ public class RegistrationExtensionsTests
     }
 
     [Fact]
-    public void EnableInterfaceInterceptors_NullRegistration()
+    public void EnableInterfaceInterceptors_NullRegistrationWithPredicate()
     {
-        IRegistrationBuilder<Interceptable, ConcreteReflectionActivatorData, SingleRegistrationStyle> concrete = null!;
-        IRegistrationBuilder<Interceptable, Features.Scanning.ScanningActivatorData, SingleRegistrationStyle> scanning = null!;
-        var options = new ProxyGenerationOptions();
-        Assert.Throws<ArgumentNullException>(() => concrete.EnableInterfaceInterceptors());
-        Assert.Throws<ArgumentNullException>(() => concrete.EnableInterfaceInterceptors(options));
-        Assert.Throws<ArgumentNullException>(() => scanning.EnableInterfaceInterceptors());
-        Assert.Throws<ArgumentNullException>(() => scanning.EnableInterfaceInterceptors(options));
+        IRegistrationBuilder<Intercepted, ConcreteReflectionActivatorData, SingleRegistrationStyle> concrete = null!;
+        IRegistrationBuilder<Intercepted, ScanningActivatorData, SingleRegistrationStyle> scanning = null!;
+        Func<Type, bool> predicate = _ => true;
+
+        Assert.Throws<ArgumentNullException>(() => concrete.EnableInterfaceInterceptors(predicate));
+        Assert.Throws<ArgumentNullException>(() => concrete.EnableClassInterceptors(predicate));
+        Assert.Throws<ArgumentNullException>(() => scanning.EnableClassInterceptors(predicate));
+    }
+
+    [Fact]
+    public void InterceptedBy_NullNameList()
+    {
+        var builder = new ContainerBuilder();
+        var registration = builder
+            .RegisterType<Interceptable>()
+            .EnableInterfaceInterceptors();
+
+        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy((string[])null!));
+        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy((string)null!));
     }
 
     [Fact]
@@ -142,18 +154,6 @@ public class RegistrationExtensionsTests
 
         Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy((Service[])null!));
         Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy((Service)null!));
-    }
-
-    [Fact]
-    public void InterceptedBy_NullNameList()
-    {
-        var builder = new ContainerBuilder();
-        var registration = builder
-            .RegisterType<Interceptable>()
-            .EnableInterfaceInterceptors();
-
-        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy((string[])null!));
-        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy((string)null!));
     }
 
     [Fact]
