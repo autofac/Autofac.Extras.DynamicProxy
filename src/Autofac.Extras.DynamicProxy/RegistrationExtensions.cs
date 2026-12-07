@@ -405,11 +405,14 @@ public static class RegistrationExtensions
     /// <see cref="InterceptedBy{TLimit, TActivatorData, TStyle}(IRegistrationBuilder{TLimit, TActivatorData, TStyle},string[])"/>.
     /// </summary>
     /// <typeparam name="TLimit">
-    /// Registration limit type.</typeparam>
+    /// Registration limit type.
+    /// </typeparam>
     /// <typeparam name="TActivatorData">
-    /// Activator data type.</typeparam>
+    /// Activator data type.
+    /// </typeparam>
     /// <typeparam name="TSingleRegistrationStyle">
-    /// Registration style.</typeparam>
+    /// Registration style.
+    /// </typeparam>
     /// <param name="registration">
     /// Registration to apply interception to.
     /// </param>
