@@ -57,6 +57,25 @@ public class RegistrationExtensionsTests
     }
 
     [Fact]
+    public void EnableInterfaceInterceptors_DecoratorContainerBuilt()
+    {
+        var builder = new ContainerBuilder();
+        var registration = builder.RegisterDecorator<Decorator, IPublicInterface>();
+        builder.Build();
+
+        Assert.Throws<InvalidOperationException>(() => registration.EnableInterfaceInterceptors());
+    }
+
+    [Fact]
+    public void EnableInterfaceInterceptors_NullDecoratorRegistration()
+    {
+        IDecoratorRegistrationBuilder<Decorator> registration = null!;
+        var options = new ProxyGenerationOptions();
+        Assert.Throws<ArgumentNullException>(() => registration.EnableInterfaceInterceptors());
+        Assert.Throws<ArgumentNullException>(() => registration.EnableInterfaceInterceptors(options));
+    }
+
+    [Fact]
     public void EnableInterfaceInterceptors_NullRegistration()
     {
         IRegistrationBuilder<Interceptable, ConcreteReflectionActivatorData, SingleRegistrationStyle> concrete = null!;
@@ -96,6 +115,15 @@ public class RegistrationExtensionsTests
         }
     }
 
+    public class Decorator : IPublicInterface
+    {
+        private readonly IPublicInterface _inner;
+
+        public Decorator(IPublicInterface inner) => _inner = inner;
+
+        public string PublicMethod() => _inner.PublicMethod();
+    }
+
     private class StringMethodInterceptor : IInterceptor
     {
         public void Intercept(IInvocation invocation)
@@ -121,6 +149,52 @@ public class RegistrationExtensionsTests
         Assert.Throws<ArgumentNullException>(() => concrete.EnableInterfaceInterceptors(predicate));
         Assert.Throws<ArgumentNullException>(() => concrete.EnableClassInterceptors(predicate));
         Assert.Throws<ArgumentNullException>(() => scanning.EnableClassInterceptors(predicate));
+    }
+
+    [Fact]
+    public void InterceptedBy_DecoratorContainerBuilt()
+    {
+        var builder = new ContainerBuilder();
+        var registration = builder.RegisterDecorator<Decorator, IPublicInterface>();
+        builder.Build();
+
+        Assert.Throws<InvalidOperationException>(() => registration.InterceptedBy(typeof(StringMethodInterceptor)));
+    }
+
+    [Fact]
+    public void InterceptedBy_DecoratorNullNameList()
+    {
+        var registration = new ContainerBuilder().RegisterDecorator<Decorator, IPublicInterface>();
+
+        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy((string[])null!));
+        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy((string)null!));
+    }
+
+    [Fact]
+    public void InterceptedBy_DecoratorNullServiceList()
+    {
+        var registration = new ContainerBuilder().RegisterDecorator<Decorator, IPublicInterface>();
+
+        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy((Service[])null!));
+        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy((Service)null!));
+    }
+
+    [Fact]
+    public void InterceptedBy_DecoratorNullTypeList()
+    {
+        var registration = new ContainerBuilder().RegisterDecorator<Decorator, IPublicInterface>();
+
+        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy((Type[])null!));
+        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy((Type)null!));
+    }
+
+    [Fact]
+    public void InterceptedBy_NullDecoratorRegistration()
+    {
+        IDecoratorRegistrationBuilder<Decorator> registration = null!;
+        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy(new KeyedService("name", typeof(IInterceptor))));
+        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy("name"));
+        Assert.Throws<ArgumentNullException>(() => registration.InterceptedBy(typeof(StringMethodInterceptor)));
     }
 
     [Fact]
