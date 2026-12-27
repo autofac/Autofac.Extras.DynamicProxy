@@ -1,8 +1,6 @@
 ﻿// Copyright (c) Autofac Project. All rights reserved.
 // Licensed under the MIT License. See LICENSE in the project root for license information.
 
-using System.Globalization;
-using System.Reflection;
 using Autofac.Builder;
 using Autofac.Core;
 using Autofac.Core.Resolving.Pipeline;
@@ -14,16 +12,8 @@ namespace Autofac.Extras.DynamicProxy;
 /// <summary>
 /// Adds registration syntax to the <see cref="ContainerBuilder"/> type.
 /// </summary>
-public static class RegistrationExtensions
+public static partial class RegistrationExtensions
 {
-    private const string InterceptorsPropertyName = "Autofac.Extras.DynamicProxy.RegistrationExtensions.InterceptorsPropertyName";
-
-    private const string AttributeInterceptorsPropertyName = "Autofac.Extras.DynamicProxy.RegistrationExtensions.AttributeInterceptorsPropertyName";
-
-    private static readonly IEnumerable<Service> _emptyServices = Enumerable.Empty<Service>();
-
-    private static readonly ProxyGenerator _proxyGenerator = new();
-
     /// <summary>
     /// Enable class interception on the target type. Interceptors will be
     /// determined via <see cref="InterceptAttribute"/> on the class or added
@@ -315,13 +305,13 @@ public static class RegistrationExtensions
         var proxiedType = registration.ActivatorData.ImplementationType;
 
         registration.ActivatorData.ImplementationType =
-            _proxyGenerator.ProxyBuilder.CreateClassProxyType(
+            ProxyHelpers.ProxyGenerator.ProxyBuilder.CreateClassProxyType(
                 proxiedType,
                 additionalInterfaces ?? Type.EmptyTypes,
                 options);
 
-        var interceptorServices = GetInterceptorServicesFromAttributes(registration.ActivatorData.ImplementationType);
-        AddInterceptorServicesToMetadata(registration, interceptorServices, AttributeInterceptorsPropertyName);
+        var interceptorServices = ProxyHelpers.GetInterceptorServicesFromAttributes(registration.ActivatorData.ImplementationType);
+        ProxyHelpers.AddInterceptorServicesToMetadata(registration.RegistrationData.Metadata, interceptorServices, ProxyHelpers.AttributeInterceptorsPropertyName);
 
         // The generated proxy constructors don't carry the default values of the
         // parameters they mirror. Those are read from the type being proxied,
@@ -343,7 +333,7 @@ public static class RegistrationExtensions
                 }
             }
 
-            proxyParameters.Add(new PositionalParameter(index++, GetInterceptorServices(e.Component, registration.ActivatorData.ImplementationType)
+            proxyParameters.Add(new PositionalParameter(index++, ProxyHelpers.GetInterceptorServices(e.Component, registration.ActivatorData.ImplementationType)
                 .Select(s => e.Context.ResolveService(s))
                 .Cast<IInterceptor>()
                 .ToArray()));
@@ -471,46 +461,7 @@ public static class RegistrationExtensions
             throw new ArgumentNullException(nameof(registration));
         }
 
-        registration.ConfigurePipeline(p => p.Use(PipelinePhase.Activation, MiddlewareInsertionMode.StartOfPhase, (ctx, next) =>
-        {
-            next(ctx);
-
-            // The instance won't ever _practically_ be null by the time it gets here.
-            var implementationType = ctx.Instance!.GetType();
-
-            // Interface interception happens at resolve time, so the predicate is
-            // evaluated against the actual implementation type being returned. When
-            // it rejects the type the instance is returned unproxied; the
-            // interface-only guard is also skipped because no proxy is created.
-            if (shouldIntercept != null && !shouldIntercept(implementationType))
-            {
-                return;
-            }
-
-            EnsureInterfaceInterceptionApplies(ctx.Service, ctx.Registration);
-
-            var proxiedInterfaces = implementationType
-                .GetInterfaces()
-                .Where(ProxyUtil.IsAccessible)
-                .ToArray();
-
-            if (proxiedInterfaces.Length == 0)
-            {
-                return;
-            }
-
-            var theInterface = proxiedInterfaces[0];
-            var interfaces = proxiedInterfaces.Skip(1).ToArray();
-
-            var interceptors = GetInterceptorServices(ctx.Registration, implementationType)
-                .Select(s => ctx.ResolveService(s))
-                .Cast<IInterceptor>()
-                .ToArray();
-
-            ctx.Instance = options == null
-                ? _proxyGenerator.CreateInterfaceProxyWithTarget(theInterface, interfaces, ctx.Instance, interceptors)
-                : _proxyGenerator.CreateInterfaceProxyWithTarget(theInterface, interfaces, ctx.Instance, options, interceptors);
-        }));
+        registration.ConfigurePipeline(p => ProxyHelpers.UseInterfaceInterception(p, options, shouldIntercept));
 
         return registration;
     }
@@ -553,7 +504,7 @@ public static class RegistrationExtensions
             throw new ArgumentNullException(nameof(interceptorServices));
         }
 
-        AddInterceptorServicesToMetadata(builder, interceptorServices, InterceptorsPropertyName);
+        ProxyHelpers.AddInterceptorServicesToMetadata(builder.RegistrationData.Metadata, interceptorServices, ProxyHelpers.InterceptorsPropertyName);
 
         return builder;
     }
@@ -629,75 +580,5 @@ public static class RegistrationExtensions
         }
 
         return InterceptedBy(builder, interceptorServiceTypes.Select(t => new TypedService(t)).ToArray());
-    }
-
-    private static void EnsureInterfaceInterceptionApplies(Service service, IComponentRegistration componentRegistration)
-    {
-        // Only the service actually being resolved needs to be a public interface.
-        // A registration may expose additional services (for example, the concrete
-        // type alongside an interface when scanning with AsClosedTypesOf) that are
-        // not interfaces; those are irrelevant when interception is applied to an
-        // interface service. See issue #27.
-        if (service is IServiceWithType serviceWithType &&
-            (!serviceWithType.ServiceType.GetTypeInfo().IsInterface || !ProxyUtil.IsAccessible(serviceWithType.ServiceType)))
-        {
-            throw new InvalidOperationException(
-                string.Format(
-                    CultureInfo.CurrentCulture,
-                    RegistrationExtensionsResources.InterfaceProxyingOnlySupportsInterfaceServices,
-                    componentRegistration));
-        }
-    }
-
-    private static void AddInterceptorServicesToMetadata<TLimit, TActivatorData, TStyle>(
-        IRegistrationBuilder<TLimit, TActivatorData, TStyle> builder,
-        IEnumerable<Service> interceptorServices,
-        string metadataKey)
-    {
-        if (builder.RegistrationData.Metadata.TryGetValue(metadataKey, out var existing) && existing is IEnumerable<Service> existingServices)
-        {
-            builder.RegistrationData.Metadata[metadataKey] =
-                existingServices.Concat(interceptorServices).Distinct();
-        }
-        else
-        {
-            builder.RegistrationData.Metadata.Add(metadataKey, interceptorServices);
-        }
-    }
-
-    private static IEnumerable<Service> GetInterceptorServices(IComponentRegistration registration, Type implType)
-    {
-        var result = _emptyServices;
-
-        if (registration.Metadata.TryGetValue(InterceptorsPropertyName, out var services) && services is IEnumerable<Service> existingPropertyServices)
-        {
-            result = result.Concat(existingPropertyServices);
-        }
-
-        return (registration.Metadata.TryGetValue(AttributeInterceptorsPropertyName, out services) && services is IEnumerable<Service> existingAttributeServices)
-            ? result.Concat(existingAttributeServices)
-            : result.Concat(GetInterceptorServicesFromAttributes(implType));
-    }
-
-    private static IEnumerable<Service> GetInterceptorServicesFromAttributes(Type implType)
-    {
-        var implTypeInfo = implType.GetTypeInfo();
-        if (!implTypeInfo.IsClass)
-        {
-            return Enumerable.Empty<Service>();
-        }
-
-        var classAttributeServices = implTypeInfo
-            .GetCustomAttributes(typeof(InterceptAttribute), true)
-            .Cast<InterceptAttribute>()
-            .Select(att => att.InterceptorService);
-
-        var interfaceAttributeServices = implType
-            .GetInterfaces()
-            .SelectMany(i => i.GetTypeInfo().GetCustomAttributes(typeof(InterceptAttribute), true))
-            .Cast<InterceptAttribute>()
-            .Select(att => att.InterceptorService);
-
-        return classAttributeServices.Concat(interfaceAttributeServices);
     }
 }
