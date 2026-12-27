@@ -53,6 +53,22 @@ public class DecoratorInterceptionTests
     }
 
     [Fact]
+    public void InterceptedByCalledTwiceAppliesBothInterceptors()
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterType<ComponentInterceptor>();
+        builder.RegisterType<DecoratorInterceptor>();
+        builder.RegisterType<Implementation>().As<IService>();
+        builder.RegisterDecorator<Decorator, IService>()
+            .EnableInterfaceInterceptors()
+            .InterceptedBy(typeof(ComponentInterceptor))
+            .InterceptedBy(typeof(DecoratorInterceptor));
+        var container = builder.Build();
+
+        Assert.Equal("C[D[decorator(impl)]]", container.Resolve<IService>().Describe());
+    }
+
+    [Fact]
     public void InterceptAttributeOnDecoratorSelectsInterceptor()
     {
         var builder = new ContainerBuilder();
