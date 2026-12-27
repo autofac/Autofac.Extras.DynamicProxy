@@ -320,8 +320,12 @@ public static partial class RegistrationExtensions
         // them have been built.
         ProxiedDefaultValueParameter? proxiedDefaultValues = null;
 
-        registration.OnPreparing(e =>
+        // The proxy arguments are positional, so they must reach only the proxy's
+        // own constructor. Removing them afterward keeps them away from decorators,
+        // which receive the component's request parameters (issue #78).
+        registration.ConfigurePipeline(p => p.Use(PipelinePhase.ParameterSelection, (context, next) =>
         {
+            var originalParameters = context.Parameters;
             var proxyParameters = new List<Parameter>();
             var index = 0;
 
@@ -333,8 +337,8 @@ public static partial class RegistrationExtensions
                 }
             }
 
-            proxyParameters.Add(new PositionalParameter(index++, ProxyHelpers.GetInterceptorServices(e.Component, registration.ActivatorData.ImplementationType)
-                .Select(s => e.Context.ResolveService(s))
+            proxyParameters.Add(new PositionalParameter(index++, ProxyHelpers.GetInterceptorServices(context.Registration, registration.ActivatorData.ImplementationType)
+                .Select(s => context.ResolveService(s))
                 .Cast<IInterceptor>()
                 .ToArray()));
 
@@ -349,11 +353,16 @@ public static partial class RegistrationExtensions
                 registration.ActivatorData.ConfiguredParameters,
                 proxyParameters.Count);
 
-            e.Parameters = proxyParameters
-                .Concat(e.Parameters)
+            var applied = proxyParameters
+                .Concat(originalParameters)
                 .Append(proxiedDefaultValues)
                 .ToArray();
-        });
+            context.ChangeParameters(applied);
+            next(context);
+
+            proxyParameters.Add(proxiedDefaultValues);
+            ProxyHelpers.RemoveProxyParameters(context, applied, originalParameters, proxyParameters);
+        }));
 
         return registration;
     }

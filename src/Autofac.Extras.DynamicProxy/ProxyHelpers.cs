@@ -53,6 +53,35 @@ internal static class ProxyHelpers
     }
 
     /// <summary>
+    /// Removes the parameters class interception added for the proxy constructor, so they do not reach decorators.
+    /// </summary>
+    /// <param name="context">
+    /// The resolve request context.
+    /// </param>
+    /// <param name="applied">
+    /// The parameters set before the proxy was activated.
+    /// </param>
+    /// <param name="originalParameters">
+    /// The parameters before class interception added its own.
+    /// </param>
+    /// <param name="proxyParameters">
+    /// The parameters class interception added.
+    /// </param>
+    internal static void RemoveProxyParameters(ResolveRequestContext context, Parameter[] applied, IEnumerable<Parameter> originalParameters, List<Parameter> proxyParameters)
+    {
+        // Later handlers may have replaced the parameters; keep their changes and
+        // remove only what was added here.
+        if (ReferenceEquals(context.Parameters, applied))
+        {
+            context.ChangeParameters(originalParameters);
+        }
+        else
+        {
+            context.ChangeParameters(context.Parameters.Where(p => !proxyParameters.Contains(p)).ToArray());
+        }
+    }
+
+    /// <summary>
     /// Gets the interceptor services for a registration, from its metadata and the attributes on its
     /// implementation type.
     /// </summary>
