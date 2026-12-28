@@ -38,6 +38,110 @@ public class DecoratorInterceptionTests
     }
 
     [Fact]
+    public void ClassInterceptedComponentCanBeDecorated()
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterType<ComponentInterceptor>();
+        builder.RegisterType<VirtualImplementation>()
+            .As<IService>()
+            .EnableClassInterceptors()
+            .InterceptedBy(typeof(ComponentInterceptor));
+        builder.RegisterDecorator<Decorator, IService>();
+        var container = builder.Build();
+
+        Assert.Equal("decorator(C[impl])", container.Resolve<IService>().Describe());
+    }
+
+    [Fact]
+    public void ClassInterceptedClassServiceCanBeDecorated()
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterType<ComponentInterceptor>();
+        builder.RegisterType<ServiceBase>()
+            .EnableClassInterceptors()
+            .InterceptedBy(typeof(ComponentInterceptor));
+        builder.RegisterDecorator<ServiceBaseDecorator, ServiceBase>();
+        var container = builder.Build();
+
+        Assert.Equal("decorator(C[impl])", container.Resolve<ServiceBase>().Describe());
+    }
+
+    [Fact]
+    public void ClassInterceptedComponentCanHaveAnInterceptedDecorator()
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterType<ComponentInterceptor>();
+        builder.RegisterType<DecoratorInterceptor>();
+        builder.RegisterType<VirtualImplementation>()
+            .As<IService>()
+            .EnableClassInterceptors()
+            .InterceptedBy(typeof(ComponentInterceptor));
+        builder.RegisterDecorator<Decorator, IService>()
+            .EnableInterfaceInterceptors()
+            .InterceptedBy(typeof(DecoratorInterceptor));
+        var container = builder.Build();
+
+        Assert.Equal("D[decorator(C[impl])]", container.Resolve<IService>().Describe());
+    }
+
+    [Fact]
+    public void ClassInterceptedComponentDecoratorReceivesResolveParameters()
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterType<ComponentInterceptor>();
+        builder.RegisterType<VirtualImplementation>()
+            .As<IService>()
+            .EnableClassInterceptors()
+            .InterceptedBy(typeof(ComponentInterceptor));
+        builder.RegisterDecorator<LabeledDecorator, IService>();
+        var container = builder.Build();
+
+        var service = container.Resolve<IService>(new NamedParameter("label", "named"));
+
+        Assert.Equal("named(C[impl])", service.Describe());
+    }
+
+    [Fact]
+    public void ClassInterceptedComponentDecoratorReceivesParametersEditedInPlaceLaterInPreparing()
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterType<ComponentInterceptor>();
+        builder.RegisterType<VirtualImplementation>()
+            .As<IService>()
+            .EnableClassInterceptors()
+            .InterceptedBy(typeof(ComponentInterceptor))
+            .OnPreparing(e =>
+            {
+                var parameters = (Parameter[])e.Parameters;
+                var index = Array.FindIndex(parameters, p => p is NamedParameter { Name: "label" });
+                parameters[index] = new NamedParameter("label", "preparing");
+                e.Parameters = parameters;
+            });
+        builder.RegisterDecorator<LabeledDecorator, IService>();
+        var container = builder.Build();
+
+        var service = container.Resolve<IService>(new NamedParameter("label", "caller"));
+
+        Assert.Equal("preparing(C[impl])", service.Describe());
+    }
+
+    [Fact]
+    public void ClassInterceptedComponentDecoratorReceivesParametersAddedLaterInPreparing()
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterType<ComponentInterceptor>();
+        builder.RegisterType<VirtualImplementation>()
+            .As<IService>()
+            .EnableClassInterceptors()
+            .InterceptedBy(typeof(ComponentInterceptor))
+            .OnPreparing(e => e.Parameters = e.Parameters.Append(new NamedParameter("label", "preparing")));
+        builder.RegisterDecorator<LabeledDecorator, IService>();
+        var container = builder.Build();
+
+        Assert.Equal("preparing(C[impl])", container.Resolve<IService>().Describe());
+    }
+
+    [Fact]
     public void DecoratorOfClassServiceCannotUseInterfaceInterception()
     {
         var builder = new ContainerBuilder();
@@ -173,6 +277,26 @@ public class DecoratorInterceptionTests
     public class Implementation : IService
     {
         public string Describe() => "impl";
+    }
+
+    public class VirtualImplementation : IService
+    {
+        public virtual string Describe() => "impl";
+    }
+
+    public class LabeledDecorator : IService
+    {
+        private readonly IService _inner;
+
+        private readonly string _label;
+
+        public LabeledDecorator(IService inner, string label)
+        {
+            _inner = inner;
+            _label = label;
+        }
+
+        public string Describe() => $"{_label}({_inner.Describe()})";
     }
 
     public class Decorator : IService
