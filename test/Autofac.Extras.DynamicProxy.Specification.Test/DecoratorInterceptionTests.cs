@@ -102,6 +102,30 @@ public class DecoratorInterceptionTests
     }
 
     [Fact]
+    public void ClassInterceptedComponentDecoratorReceivesParametersEditedInPlaceLaterInPreparing()
+    {
+        var builder = new ContainerBuilder();
+        builder.RegisterType<ComponentInterceptor>();
+        builder.RegisterType<VirtualImplementation>()
+            .As<IService>()
+            .EnableClassInterceptors()
+            .InterceptedBy(typeof(ComponentInterceptor))
+            .OnPreparing(e =>
+            {
+                var parameters = (Parameter[])e.Parameters;
+                var index = Array.FindIndex(parameters, p => p is NamedParameter { Name: "label" });
+                parameters[index] = new NamedParameter("label", "preparing");
+                e.Parameters = parameters;
+            });
+        builder.RegisterDecorator<LabeledDecorator, IService>();
+        var container = builder.Build();
+
+        var service = container.Resolve<IService>(new NamedParameter("label", "caller"));
+
+        Assert.Equal("preparing(C[impl])", service.Describe());
+    }
+
+    [Fact]
     public void ClassInterceptedComponentDecoratorReceivesParametersAddedLaterInPreparing()
     {
         var builder = new ContainerBuilder();

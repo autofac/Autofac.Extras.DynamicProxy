@@ -325,7 +325,6 @@ public static partial class RegistrationExtensions
         // which receive the component's request parameters (issue #78).
         registration.ConfigurePipeline(p => p.Use(PipelinePhase.ParameterSelection, (context, next) =>
         {
-            var originalParameters = context.Parameters;
             var proxyParameters = new List<Parameter>();
             var index = 0;
 
@@ -353,15 +352,14 @@ public static partial class RegistrationExtensions
                 registration.ActivatorData.ConfiguredParameters,
                 proxyParameters.Count);
 
-            var applied = proxyParameters
-                .Concat(originalParameters)
+            context.ChangeParameters(proxyParameters
+                .Concat(context.Parameters)
                 .Append(proxiedDefaultValues)
-                .ToArray();
-            context.ChangeParameters(applied);
+                .ToArray());
             next(context);
 
             proxyParameters.Add(proxiedDefaultValues);
-            ProxyHelpers.RemoveProxyParameters(context, applied, originalParameters, proxyParameters);
+            ProxyHelpers.RemoveProxyParameters(context, proxyParameters);
         }));
 
         return registration;
